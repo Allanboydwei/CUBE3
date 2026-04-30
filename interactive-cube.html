@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Interactive Cube</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root { --cube-size: 300px; }
+
+  body {
+    min-height: 100vh;
+    background: #f4f4f4;
+    font-family: Arial, sans-serif;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 2rem 1rem;
+    gap: 1.5rem;
+  }
+
+  .hint {
+    font-size: 0.8rem;
+    color: #999;
+    letter-spacing: 0.04em;
+    text-align: center;
+  }
+
+  .cube-area {
+    position: relative;
+    width: var(--cube-size);
+    height: var(--cube-size);
+    perspective: 900px;
+    cursor: grab;
+    user-select: none;
+    touch-action: none;
+  }
+
+  .cube-area:active { cursor: grabbing; }
+
+  .cube-scene {
+    width: 100%;
+    height: 100%;
+    position: relative;
+    transform-style: preserve-3d;
+    transform: rotateX(-20deg) rotateY(30deg);
+  }
+
+  .face {
+    position: absolute;
+    width: var(--cube-size);
+    height: var(--cube-size);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 2rem;
+    border: 1px solid rgba(0,0,0,0.1);
+    overflow: hidden;
+  }
+
+  .face-front  { transform: rotateY(0deg)   translateZ(calc(var(--cube-size)/2)); background: #ffffff; }
+  .face-back   { transform: rotateY(180deg) translateZ(calc(var(--cube-size)/2)); background: #ffffff; }
+  .face-left   { transform: rotateY(-90deg) translateZ(calc(var(--cube-size)/2)); background: #E61E2A; }
+  .face-right  { transform: rotateY(90deg)  translateZ(calc(var(--cube-size)/2)); background: #E61E2A; }
+  .face-top    { transform: rotateX(90deg)  translateZ(calc(var(--cube-size)/2)); background: #000053; }
+  .face-bottom { transform: rotateX(-90deg) translateZ(calc(var(--cube-size)/2)); background: #000053; }
+
+  .face-title {
+    font-family: Arial, sans-serif;
+    font-weight: 700;
+    font-size: 1.15rem;
+    text-align: center;
+    margin-bottom: 0.75rem;
+    line-height: 1.25;
+  }
+
+  .face-body {
+    font-family: Arial, sans-serif;
+    font-weight: 400;
+    font-size: 0.85rem;
+    text-align: center;
+    line-height: 1.55;
+  }
+
+  .dark  { color: #000000; }
+  .light { color: #ffffff; }
+</style>
+</head>
+<body>
+
+<div class="cube-area" id="cubeArea">
+  <div class="cube-scene" id="cube">
+
+    <div class="face face-front">
+      <div class="face-title dark">AI as scapegoat</div>
+      <div class="face-body dark">Students blame AI when things go wrong — reduced accountability</div>
+    </div>
+
+    <div class="face face-back">
+      <div class="face-title dark">Hidden AI use</div>
+      <div class="face-body dark">Hide AI use from teammates, causing collaboration and trust issues</div>
+    </div>
+
+    <div class="face face-left">
+      <div class="face-title light">"Fake experts" in groups</div>
+      <div class="face-body light">Over-confident with AI</div>
+    </div>
+
+    <div class="face face-right">
+      <div class="face-title light">Disregard AI rules</div>
+      <div class="face-body light">"No matter what the rule is, we will use it anyway."</div>
+    </div>
+
+    <div class="face face-top">
+      <div class="face-title light">Fast individual work, slower integration</div>
+      <div class="face-body light">Individual AI approach causes integration problems in group output</div>
+    </div>
+
+    <div class="face face-bottom">
+      <div class="face-title light">Shift in communication</div>
+      <div class="face-body light">Communication is reduced when unknown team members form a group.</div>
+    </div>
+
+  </div>
+</div>
+
+<p class="hint">drag to rotate</p>
+
+<script>
+const cube = document.getElementById('cube');
+const area = document.getElementById('cubeArea');
+
+let rotX = -20, rotY = 30;
+let isDragging = false, lastX = 0, lastY = 0;
+let velX = 0, velY = 0, rafId = null;
+
+function setTransform() {
+  cube.style.transform = `rotateX(${rotX}deg) rotateY(${rotY}deg)`;
+}
+
+function onDown(x, y) {
+  isDragging = true;
+  lastX = x; lastY = y;
+  velX = velY = 0;
+  cancelAnimationFrame(rafId);
+}
+
+function onMove(x, y) {
+  if (!isDragging) return;
+  const dx = x - lastX, dy = y - lastY;
+  velX = dy * 0.45;
+  velY = dx * 0.45;
+  rotX += velX;
+  rotY += velY;
+  lastX = x; lastY = y;
+  setTransform();
+}
+
+function onUp() {
+  if (!isDragging) return;
+  isDragging = false;
+  inertia();
+}
+
+function inertia() {
+  velX *= 0.92; velY *= 0.92;
+  rotX += velX; rotY += velY;
+  setTransform();
+  if (Math.abs(velX) > 0.05 || Math.abs(velY) > 0.05)
+    rafId = requestAnimationFrame(inertia);
+}
+
+area.addEventListener('mousedown', e => { e.preventDefault(); onDown(e.clientX, e.clientY); });
+window.addEventListener('mousemove', e => onMove(e.clientX, e.clientY));
+window.addEventListener('mouseup', onUp);
+
+area.addEventListener('touchstart', e => { const t = e.touches[0]; onDown(t.clientX, t.clientY); }, {passive:true});
+window.addEventListener('touchmove', e => { const t = e.touches[0]; onMove(t.clientX, t.clientY); }, {passive:true});
+window.addEventListener('touchend', onUp);
+</script>
+</body>
+</html>
